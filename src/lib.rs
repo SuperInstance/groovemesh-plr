@@ -47,5 +47,5 @@ pub use error::PlrError;
 pub use group::{find_word, orbit, suborbit, verify_group_axioms};
 pub use lattice::Lattice;
 pub use nearest::nearest_triad;
-pub use transform::{apply, apply_l, apply_p, apply_r, PLR, PLRWord};
-pub use voice::{VoiceLeading, minimal_voice_leading};
+pub use transform::{apply, apply_l, apply_p, apply_r, PLRWord, PLR};
+pub use voice::{minimal_voice_leading, VoiceLeading};

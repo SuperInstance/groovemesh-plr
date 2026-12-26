@@ -37,8 +37,7 @@ pub fn nearest_triad(pitches: &[PitchClass]) -> Result<Triad, PlrError> {
             None => best = Some((t, matches, total_dist)),
             Some((_, best_matches, best_dist)) => {
                 // Prefer more matches, then less distance
-                if matches > *best_matches
-                    || (matches == *best_matches && total_dist < *best_dist)
+                if matches > *best_matches || (matches == *best_matches && total_dist < *best_dist)
                 {
                     best = Some((t, matches, total_dist));
                 }

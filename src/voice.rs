@@ -139,10 +139,7 @@ mod tests {
     fn test_voice_leading_distance_symmetric() {
         let c = Triad::new_unchecked(0, Quality::Major);
         let fs = Triad::new_unchecked(6, Quality::Major);
-        assert_eq!(
-            voice_leading_distance(c, fs),
-            voice_leading_distance(fs, c)
-        );
+        assert_eq!(voice_leading_distance(c, fs), voice_leading_distance(fs, c));
     }
 
     #[test]

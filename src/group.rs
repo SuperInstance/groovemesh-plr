@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::chord::Triad;
-use crate::transform::{apply, PLR, PLRWord};
+use crate::transform::{apply, PLRWord, PLR};
 
 /// Compute the orbit of a triad under all PLR transformations.
 /// Returns all 24 triads (the PLR group acts transitively).

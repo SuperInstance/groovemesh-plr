@@ -2,14 +2,12 @@
 //!
 //! Run with: cargo run --example advanced
 
-use groovemesh_plr::{
-    Triad, Quality, PLR, PLRWord, apply, find_word,
-    Lattice, orbit, suborbit,
-    minimal_voice_leading, nearest_triad,
-    CounterpointRules,
-};
 use groovemesh_plr::group::cayley_table;
 use groovemesh_plr::voice::voice_leading_distance;
+use groovemesh_plr::{
+    apply, find_word, minimal_voice_leading, nearest_triad, orbit, suborbit, CounterpointRules,
+    Lattice, PLRWord, Quality, Triad, PLR,
+};
 
 fn main() {
     println!("=== Advanced PLR Group Algebra ===\n");
@@ -82,7 +80,7 @@ fn main() {
     println!("   Full progression:");
     for (i, triad) in progression.iter().enumerate() {
         let vl = if i > 0 {
-            let d = voice_leading_distance(progression[i-1], *triad);
+            let d = voice_leading_distance(progression[i - 1], *triad);
             format!(" (distance: {})", d)
         } else {
             String::new()
@@ -96,22 +94,32 @@ fn main() {
         ("C open", vec![0, 4, 7]),
         ("Am open", vec![9, 0, 4]),
         ("G barre", vec![7, 11, 2]),
-        ("Add9", vec![0, 4, 7, 2]),      // 4 notes → best triad match
-        ("Sus2", vec![0, 2, 7]),          // not a major/minor triad
-        ("Tritone", vec![0, 6]),           // very ambiguous
+        ("Add9", vec![0, 4, 7, 2]), // 4 notes → best triad match
+        ("Sus2", vec![0, 2, 7]),    // not a major/minor triad
+        ("Tritone", vec![0, 6]),    // very ambiguous
     ];
     for (name, pitches) in &voicings {
         let triad = nearest_triad(pitches).unwrap();
         let common = triad.pitch_classes();
         let matches: usize = pitches.iter().filter(|&&p| common.contains(&p)).count();
-        println!("   {}: {:?} → {} ({}/{} match)", name, pitches, triad, matches, pitches.len());
+        println!(
+            "   {}: {:?} → {} ({}/{} match)",
+            name,
+            pitches,
+            triad,
+            matches,
+            pitches.len()
+        );
     }
 
     // ── Lattice distances ──
     println!("\n6. Lattice Diameter");
     let lattice = Lattice::build();
     let mut max_dist = 0;
-    let mut max_pair = (Triad::new_unchecked(0, Quality::Major), Triad::new_unchecked(0, Quality::Major));
+    let mut max_pair = (
+        Triad::new_unchecked(0, Quality::Major),
+        Triad::new_unchecked(0, Quality::Major),
+    );
     for a in Triad::all() {
         for b in Triad::all() {
             let d = lattice.distance(a, b);
@@ -121,5 +129,9 @@ fn main() {
             }
         }
     }
-    println!("   Maximum distance: {} ({})", max_dist, format!("{} ↔ {}", max_pair.0, max_pair.1));
+    println!(
+        "   Maximum distance: {} ({})",
+        max_dist,
+        format!("{} ↔ {}", max_pair.0, max_pair.1)
+    );
 }

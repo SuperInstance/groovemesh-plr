@@ -72,7 +72,9 @@ impl Lattice {
 
     /// Distance between two triads in the PLR lattice.
     pub fn distance(&self, from: Triad, to: Triad) -> usize {
-        self.shortest_path(from, to).map(|p| p.len()).unwrap_or(usize::MAX)
+        self.shortest_path(from, to)
+            .map(|p| p.len())
+            .unwrap_or(usize::MAX)
     }
 
     /// All triads at a given distance from `start`.

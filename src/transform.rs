@@ -88,9 +88,7 @@ impl PLRWord {
 
     /// Create from a slice of operations.
     pub fn from_ops(ops: &[PLR]) -> Self {
-        Self {
-            ops: ops.to_vec(),
-        }
+        Self { ops: ops.to_vec() }
     }
 
     /// Append an operation.

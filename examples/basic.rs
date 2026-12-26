@@ -2,7 +2,7 @@
 //!
 //! Run with: cargo run --example basic
 
-use groovemesh_plr::{Triad, Quality, apply_p, apply_l, apply_r, PLR, apply};
+use groovemesh_plr::{apply, apply_l, apply_p, apply_r, Quality, Triad, PLR};
 
 fn main() {
     // Create a C major triad
@@ -11,9 +11,9 @@ fn main() {
     println!("Pitch classes: {:?}", c.pitch_classes());
 
     // Apply the three PLR transformations
-    let parallel = apply_p(c);     // C → Cm
-    let leading = apply_l(c);      // C → Em
-    let relative = apply_r(c);     // C → Am
+    let parallel = apply_p(c); // C → Cm
+    let leading = apply_l(c); // C → Em
+    let relative = apply_r(c); // C → Am
 
     println!("\nPLR transformations:");
     println!("  P({}) = {}", c, parallel);
@@ -22,9 +22,15 @@ fn main() {
 
     // Involution: P² = identity
     println!("\nInvolution check:");
-    println!("  P(P(C)) = {} (should be C major)", apply(PLR::P, parallel));
+    println!(
+        "  P(P(C)) = {} (should be C major)",
+        apply(PLR::P, parallel)
+    );
     println!("  L(L(C)) = {} (should be C major)", apply(PLR::L, leading));
-    println!("  R(R(C)) = {} (should be C major)", apply(PLR::R, relative));
+    println!(
+        "  R(R(C)) = {} (should be C major)",
+        apply(PLR::R, relative)
+    );
 
     // Parse from chord names
     let am = Triad::from_name("Am").unwrap();
