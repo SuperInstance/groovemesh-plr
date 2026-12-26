@@ -1,32 +1,41 @@
 # groovemesh-plr
 
-**PLR group algebra for collaborative counterpoint — you can never play a wrong note.**
+**PLR group algebra for collaborative counterpoint — every P, L or R move keeps two common tones.**
 
 ## The Problem
 
 In music theory, the space of chord progressions is vast. Most of it sounds bad. For centuries, composers have navigated this space by ear, by rules of thumb ("avoid parallel fifths"), and by studying counterpoint. But there's a mathematical structure underlying "good" voice leading, and it has a name: the **PLR group**.
 
-If you're building generative music systems, collaborative music tools, or AI composition assistants, you need to *know* that every chord transition you produce is musically valid. You don't want to filter bad progressions — you want a space where bad progressions *can't exist*.
+If you're building generative music systems, collaborative music tools, or AI composition assistants, you want to *know* what every chord transition does. You don't want to filter bad progressions — you want a space where bad progressions *can't exist*.
 
 ## The Key Insight
 
 The PLR group (Parallel / Leading-tone exchange / Relative) is a group of 3 involutions that acts transitively on the 24 major and minor triads. It's isomorphic to the **dihedral group D₁₂** — the symmetry group of a regular 12-gon. The profound fact is this:
 
-> **Every PLR transformation produces a chord that shares at least one common tone with the previous chord.**
+> **Every PLR transformation produces a chord that shares two common tones with the previous chord.**
 
-This means voice leading is automatically smooth. You physically cannot "leap" to a distant chord — every step moves at most a few semitones per voice. The PLR lattice is a graph where every edge is a *valid, smooth voice leading*.
+This means voice leading is automatically smooth. You physically cannot "leap" to a distant chord — every step moves at most a few semitones per voice. The PLR lattice is a graph where every edge is a *smooth voice leading*.
 
 This crate implements the full PLR algebra:
 - The 3 generators: P, L, R
 - The 24-element group action on triads (root + quality pairs)
 - The PLR lattice (Cayley graph) with BFS shortest paths
 - Voice-leading distance computation
-- Species counterpoint rules checking
+- Checks for parallel fifths, parallel octaves and large voice movement
 - **Nearest-triad finding** — give it arbitrary pitches, get the closest valid triad
+
+## Install
+
+```toml
+[dependencies]
+groovemesh-plr = "0.2"
+```
+
+The counterpoint check works on pitch classes: it judges the voicing that `minimal_voice_leading` chooses (three upper voices and a root bass), and cannot tell a fifth from a fourth.
 
 ## Architecture
 
-```
+```text
                           ┌──────────────┐
                           │   Triad      │
                           │ (root+quality)│
@@ -75,7 +84,7 @@ This crate implements the full PLR algebra:
 | `group` | Orbit computation, Cayley table, word finding, axiom verification |
 | `lattice` | PLR lattice graph with BFS shortest path |
 | `voice` | Voice-leading distance computation |
-| `counterpoint` | Species counterpoint rules (no parallel 5ths/octaves) |
+| `counterpoint` | Parallel 5th/octave and distance checks |
 | `nearest` | Find the closest valid triad to arbitrary pitches |
 
 ## The Math: PLR Transformations
@@ -84,7 +93,7 @@ Given a triad T = (root, quality), the three transformations are:
 
 ### P — Parallel
 Same root, flip quality. P(C) = Cm, P(Am) = A.
-```
+```text
 C  major → C  minor    (root stays, third drops by semitone)
 G  minor → G  major    (root stays, third rises by semitone)
 ```
@@ -92,14 +101,14 @@ G  minor → G  major    (root stays, third rises by semitone)
 ### L — Leading-tone Exchange
 Major: the third becomes the new root of a minor triad. L(C) = Em.
 Minor: the fifth moves up a semitone to become the root of a major triad. L(Cm) = A♭.
-```
+```text
 L(C)  = Em    (E = third of C = root + 4)
 L(Cm) = Ab    (Ab = fifth of Cm + 1 semitone)
 ```
 
 ### R — Relative
 Relative major/minor, moving by a minor third.
-```
+```text
 R(C)  = Am    (down a minor third)
 R(Am) = C     (up a minor third)
 ```
@@ -109,7 +118,7 @@ R(Am) = C     (up a minor third)
 - **Involution**: P² = L² = R² = identity (each is its own inverse)
 - **Transitivity**: starting from any triad, you can reach all 24 triads
 - **Isomorphism**: the PLR group ≅ D₁₂ (dihedral group of order 24)
-- **Common tones**: every PLR edge shares at least one pitch class
+- **Common tones**: every PLR edge shares two pitch classes
 
 ## Quick Start
 
@@ -175,7 +184,7 @@ assert!(rules.check(c, cm).is_ok()); // P transition: always legal
 // Find a legal PLR path from C to Am
 let am = Triad::new_unchecked(9, Quality::Minor);
 let path = rules.legal_path(c, am, 10);
-println!("Legal path C → Am: {} steps", path.len());
+println!("Legal path C → Am: {} steps", path.unwrap().len());
 ```
 
 ## Nearest Triad from Arbitrary Pitches
@@ -224,18 +233,6 @@ println!("Cayley table has {} entries", table.len());
 - **Group operations**: O(24) for orbits, O(24) for Cayley table
 
 The entire PLR lattice fits in constant space. There are only 24 triads and 72 edges (3 per triad). This means every operation is effectively O(1).
-
-## Comparison
-
-| Feature | groovemesh-plr | Music21 (Python) | Traditional theory |
-|---------|---------------|-------------------|-------------------|
-| PLR group | ✅ Full implementation | Partial | Manual |
-| Voice leading | ✅ Minimal distance | Yes | Approximate |
-| Counterpoint rules | ✅ Configurable | Yes | Manual |
-| Nearest triad | ✅ From arbitrary pitches | No | N/A |
-| Lattice graph | ✅ BFS shortest path | No | N/A |
-| Group verification | ✅ Automated | No | N/A |
-| Language | Rust (zero-cost) | Python | N/A |
 
 ## SuperInstance Ecosystem
 

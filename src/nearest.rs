@@ -17,7 +17,10 @@ pub fn nearest_triad(pitches: &[PitchClass]) -> Result<Triad, PlrError> {
 
     for t in Triad::all() {
         let tpcs = t.pitch_classes();
-        let matches = pitches.iter().filter(|&&p| tpcs.contains(&p)).count();
+        let matches = pitches
+            .iter()
+            .filter(|&&p| tpcs.contains(&(p % 12)))
+            .count();
 
         // Compute minimal distance: for each input pitch, distance to nearest triad pitch
         let mut total_dist: u32 = 0;
@@ -25,7 +28,7 @@ pub fn nearest_triad(pitches: &[PitchClass]) -> Result<Triad, PlrError> {
             let min_d = tpcs
                 .iter()
                 .map(|&tp| {
-                    let diff = (p as i32 - tp as i32).abs();
+                    let diff = (i32::from(p % 12) - i32::from(tp)).abs();
                     std::cmp::min(diff, 12 - diff) as u32
                 })
                 .min()

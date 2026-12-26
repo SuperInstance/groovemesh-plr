@@ -32,6 +32,8 @@
 //! assert_eq!(groovemesh_plr::apply(PLR::P, apply_p(c)), c);
 //! ```
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 pub mod chord;
 pub mod counterpoint;
 pub mod error;
@@ -44,8 +46,8 @@ pub mod voice;
 pub use chord::{PitchClass, Quality, Triad};
 pub use counterpoint::CounterpointRules;
 pub use error::PlrError;
-pub use group::{find_word, orbit, suborbit, verify_group_axioms};
+pub use group::{cayley_table, find_word, orbit, suborbit, verify_group_axioms};
 pub use lattice::Lattice;
-pub use nearest::nearest_triad;
+pub use nearest::{nearest_plr_triad, nearest_triad};
 pub use transform::{apply, apply_l, apply_p, apply_r, PLRWord, PLR};
-pub use voice::{minimal_voice_leading, VoiceLeading};
+pub use voice::{minimal_voice_leading, voice_leading_distance, VoiceLeading};

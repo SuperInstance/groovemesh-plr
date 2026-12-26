@@ -4,8 +4,8 @@
 
 use groovemesh_plr::nearest::nearest_plr_triad;
 use groovemesh_plr::{
-    apply, find_word, minimal_voice_leading, nearest_triad, orbit, verify_group_axioms,
-    CounterpointRules, Lattice, Quality, Triad, PLR,
+    minimal_voice_leading, nearest_triad, orbit, verify_group_axioms, CounterpointRules, Lattice,
+    Quality, Triad,
 };
 
 fn main() {
@@ -79,7 +79,7 @@ fn main() {
     let am = Triad::new_unchecked(9, Quality::Minor);
     let path = rules.legal_path(c, am, 10);
     println!("  Legal path C → Am:");
-    for (op, triad) in &path {
+    for (op, triad) in path.iter().flatten() {
         println!("    {} → {} ({})", op, triad, triad);
     }
 

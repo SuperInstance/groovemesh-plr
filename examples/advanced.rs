@@ -5,8 +5,7 @@
 use groovemesh_plr::group::cayley_table;
 use groovemesh_plr::voice::voice_leading_distance;
 use groovemesh_plr::{
-    apply, find_word, minimal_voice_leading, nearest_triad, orbit, suborbit, CounterpointRules,
-    Lattice, PLRWord, Quality, Triad, PLR,
+    nearest_triad, suborbit, CounterpointRules, Lattice, PLRWord, Quality, Triad, PLR,
 };
 
 fn main() {
@@ -69,11 +68,9 @@ fn main() {
 
     for target in &targets {
         let path = rules.legal_path(current, *target, 10);
-        for (_, triad) in &path {
-            progression.push(*triad);
-        }
-        if let Some(&last) = path.last() {
-            current = last.1;
+        for (_, triad) in path.into_iter().flatten() {
+            progression.push(triad);
+            current = triad;
         }
     }
 
@@ -130,8 +127,7 @@ fn main() {
         }
     }
     println!(
-        "   Maximum distance: {} ({})",
-        max_dist,
-        format!("{} ↔ {}", max_pair.0, max_pair.1)
+        "   Maximum distance: {max_dist} ({} ↔ {})",
+        max_pair.0, max_pair.1
     );
 }

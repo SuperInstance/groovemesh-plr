@@ -40,12 +40,12 @@ pub fn apply_l(t: Triad) -> Triad {
         Quality::Major => {
             // Major: new root = old third (root+4), quality = Minor
             // L(C) = Em: root of Em = E = 0+4 = 4
-            Triad::new_unchecked((t.root + 4) % 12, Quality::Minor)
+            Triad::new_unchecked((t.root % 12 + 4) % 12, Quality::Minor)
         }
         Quality::Minor => {
             // Minor: new root = old fifth + 1 (root+8), quality = Major
             // L(Cm) = Ab: root of Ab = 0+8 = 8
-            Triad::new_unchecked((t.root + 8) % 12, Quality::Major)
+            Triad::new_unchecked((t.root % 12 + 8) % 12, Quality::Major)
         }
     }
 }
@@ -56,11 +56,11 @@ pub fn apply_r(t: Triad) -> Triad {
     match t.quality {
         Quality::Major => {
             // Down a minor third
-            Triad::new_unchecked((t.root + 9) % 12, Quality::Minor)
+            Triad::new_unchecked((t.root % 12 + 9) % 12, Quality::Minor)
         }
         Quality::Minor => {
             // Up a minor third
-            Triad::new_unchecked((t.root + 3) % 12, Quality::Major)
+            Triad::new_unchecked((t.root % 12 + 3) % 12, Quality::Major)
         }
     }
 }
