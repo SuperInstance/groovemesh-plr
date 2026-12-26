@@ -99,10 +99,7 @@ pub fn verify_group_axioms() -> bool {
     }
     // Transitivity: orbit of any triad = all 24 triads
     let orbit_c = orbit(Triad::all()[0]);
-    if orbit_c.len() != 24 {
-        return false;
-    }
-    true
+    orbit_c.len() == 24
 }
 
 #[cfg(test)]
