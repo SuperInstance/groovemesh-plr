@@ -2,13 +2,11 @@
 //!
 //! Run with: cargo run --example tutorial
 
-use groovemesh_plr::{
-    Triad, Quality, Lattice, PLR, apply,
-    find_word, orbit, verify_group_axioms,
-    minimal_voice_leading, CounterpointRules,
-    nearest_triad,
-};
 use groovemesh_plr::nearest::nearest_plr_triad;
+use groovemesh_plr::{
+    minimal_voice_leading, nearest_triad, orbit, verify_group_axioms, CounterpointRules, Lattice,
+    Quality, Triad,
+};
 
 fn main() {
     println!("=== PLR Group Algebra Tutorial ===\n");
@@ -17,7 +15,14 @@ fn main() {
     println!("Step 1: The 24 triads (12 roots × 2 qualities)");
     let all = Triad::all();
     println!("  Total: {} triads", all.len());
-    println!("  First 5: {}", all[..5].iter().map(|t| t.to_string()).collect::<Vec<_>>().join(", "));
+    println!(
+        "  First 5: {}",
+        all[..5]
+            .iter()
+            .map(|t| t.to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
 
     // Step 2: Build the lattice
     println!("\nStep 2: Build the PLR lattice");
@@ -25,7 +30,13 @@ fn main() {
     println!("  Nodes: {}", lattice.node_count());
     let c = Triad::new_unchecked(0, Quality::Major);
     let neighbors = lattice.neighbors(c);
-    println!("  Neighbors of C: {:?}", neighbors.iter().map(|e| format!("{}→{}", e.op, e.target)).collect::<Vec<_>>());
+    println!(
+        "  Neighbors of C: {:?}",
+        neighbors
+            .iter()
+            .map(|e| format!("{}→{}", e.op, e.target))
+            .collect::<Vec<_>>()
+    );
 
     // Step 3: Find paths
     println!("\nStep 3: Find shortest paths");
@@ -44,9 +55,18 @@ fn main() {
     // Step 4: Voice leading
     println!("\nStep 4: Voice leading distances");
     let pairs = [
-        (Triad::new_unchecked(0, Quality::Major), Triad::new_unchecked(0, Quality::Minor)),
-        (Triad::new_unchecked(0, Quality::Major), Triad::new_unchecked(9, Quality::Minor)),
-        (Triad::new_unchecked(0, Quality::Major), Triad::new_unchecked(6, Quality::Major)),
+        (
+            Triad::new_unchecked(0, Quality::Major),
+            Triad::new_unchecked(0, Quality::Minor),
+        ),
+        (
+            Triad::new_unchecked(0, Quality::Major),
+            Triad::new_unchecked(9, Quality::Minor),
+        ),
+        (
+            Triad::new_unchecked(0, Quality::Major),
+            Triad::new_unchecked(6, Quality::Major),
+        ),
     ];
     for (from, to) in &pairs {
         let vl = minimal_voice_leading(*from, *to);
@@ -59,7 +79,7 @@ fn main() {
     let am = Triad::new_unchecked(9, Quality::Minor);
     let path = rules.legal_path(c, am, 10);
     println!("  Legal path C → Am:");
-    for (op, triad) in &path {
+    for (op, triad) in path.iter().flatten() {
         println!("    {} → {} ({})", op, triad, triad);
     }
 

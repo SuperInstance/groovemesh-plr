@@ -27,8 +27,27 @@ impl std::fmt::Display for Quality {
 }
 
 /// A triad (root + quality) — one of 24 possible triads
+/// A note name, with sharps or flats, as a pitch class.
+fn pitch_class(name: &str) -> Option<PitchClass> {
+    let flats = [("Db", 1), ("Eb", 3), ("Gb", 6), ("Ab", 8), ("Bb", 10)];
+    NOTE_NAMES
+        .iter()
+        .position(|&n| n == name)
+        .map(|i| i as PitchClass)
+        .or_else(|| flats.iter().find(|f| f.0 == name).map(|f| f.1))
+}
+
+fn read_root<'de, D: serde::Deserializer<'de>>(d: D) -> Result<PitchClass, D::Error> {
+    let root = PitchClass::deserialize(d)?;
+    if root > 11 {
+        return Err(serde::de::Error::custom("pitch class must be 0..=11"));
+    }
+    Ok(root)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Triad {
+    #[serde(deserialize_with = "read_root")]
     pub root: PitchClass,
     pub quality: Quality,
 }
@@ -44,7 +63,10 @@ impl Triad {
 
     /// Create a triad without validation (for internal use where root is known valid).
     pub const fn new_unchecked(root: PitchClass, quality: Quality) -> Self {
-        Self { root, quality }
+        Self {
+            root: root % 12,
+            quality,
+        }
     }
 
     /// Parse from chord name: "C" = C major, "Am" = A minor.
@@ -60,7 +82,7 @@ impl Triad {
             let candidate = &name[..name.len() - 1];
             // Make sure it's not something like "Bbm" where 'm' really means minor
             // Also handle "maj" suffix
-            if NOTE_NAMES.contains(&candidate) {
+            if pitch_class(candidate).is_some() {
                 (candidate, Quality::Minor)
             } else {
                 // Could be a note name without 'm', treat as major
@@ -72,15 +94,10 @@ impl Triad {
             (name, Quality::Major)
         };
 
-        let root = NOTE_NAMES
-            .iter()
-            .position(|&n| n == note_part)
-            .ok_or_else(|| PlrError::InvalidChordName(name.to_string()))?;
+        let root =
+            pitch_class(note_part).ok_or_else(|| PlrError::InvalidChordName(name.to_string()))?;
 
-        Ok(Self {
-            root: root as PitchClass,
-            quality,
-        })
+        Ok(Self { root, quality })
     }
 
     /// All 24 major/minor triads.
@@ -97,22 +114,22 @@ impl Triad {
     /// Major triad: root, root+4, root+7
     /// Minor triad: root, root+3, root+7
     pub fn pitch_classes(&self) -> [PitchClass; 3] {
+        let root = self.root % 12;
         let third = match self.quality {
-            Quality::Major => (self.root + 4) % 12,
-            Quality::Minor => (self.root + 3) % 12,
+            Quality::Major => (root + 4) % 12,
+            Quality::Minor => (root + 3) % 12,
         };
-        let fifth = (self.root + 7) % 12;
-        [self.root, third, fifth]
+        [root, third, (root + 7) % 12]
     }
 
     /// The root note name.
     pub fn root_name(&self) -> &'static str {
-        NOTE_NAMES[self.root as usize]
+        NOTE_NAMES[usize::from(self.root % 12)]
     }
 
     /// Check if this triad contains a given pitch class.
     pub fn contains(&self, pc: PitchClass) -> bool {
-        self.pitch_classes().contains(&pc)
+        self.pitch_classes().contains(&(pc % 12))
     }
 
     /// Number of common tones with another triad.
@@ -129,6 +146,6 @@ impl std::fmt::Display for Triad {
             Quality::Major => "",
             Quality::Minor => "m",
         };
-        write!(f, "{}{}", NOTE_NAMES[self.root as usize], suffix)
+        write!(f, "{}{}", self.root_name(), suffix)
     }
 }

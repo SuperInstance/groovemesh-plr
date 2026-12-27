@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::chord::Triad;
-use crate::transform::{apply, PLR, PLRWord};
+use crate::transform::{apply, PLRWord, PLR};
 
 /// Compute the orbit of a triad under all PLR transformations.
 /// Returns all 24 triads (the PLR group acts transitively).
@@ -99,10 +99,7 @@ pub fn verify_group_axioms() -> bool {
     }
     // Transitivity: orbit of any triad = all 24 triads
     let orbit_c = orbit(Triad::all()[0]);
-    if orbit_c.len() != 24 {
-        return false;
-    }
-    true
+    orbit_c.len() == 24
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 use crate::chord::{PitchClass, Triad};
 use crate::error::PlrError;
-use crate::voice::voice_leading_distance;
+use crate::voice::{minimal_voice_leading, voice_leading_distance};
 
 /// Species counterpoint rules checker.
 #[derive(Debug, Clone)]
@@ -9,8 +9,6 @@ pub struct CounterpointRules {
     pub no_parallel_fifths: bool,
     /// Prohibit parallel octaves
     pub no_parallel_octaves: bool,
-    /// Prohibit voice crossing
-    pub no_voice_crossing: bool,
     /// Maximum allowed voice-leading distance
     pub max_voice_distance: Option<u32>,
 }
@@ -20,7 +18,6 @@ impl Default for CounterpointRules {
         Self {
             no_parallel_fifths: true,
             no_parallel_octaves: true,
-            no_voice_crossing: true,
             max_voice_distance: Some(7),
         }
     }
@@ -33,30 +30,29 @@ impl CounterpointRules {
 
     /// Check whether a voice leading between two triads satisfies counterpoint rules.
     pub fn check(&self, from: Triad, to: Triad) -> Result<(), PlrError> {
-        let from_pcs = from.pitch_classes();
-        let to_pcs = to.pitch_classes();
+        // The voicing is the one `minimal_voice_leading` chooses: three upper
+        // voices and a bass on the root.
+        let leading = minimal_voice_leading(from, to);
+        let [a, b, c] = from.pitch_classes();
+        let voices = [a, b, c, a];
 
-        // Check parallel fifths
-        if self.no_parallel_fifths && has_parallel_interval(from_pcs, to_pcs, 7) {
+        if self.no_parallel_fifths && has_parallel_interval(voices, leading.movements, 7) {
             return Err(PlrError::CounterpointViolation(
                 "parallel fifths detected".into(),
             ));
         }
 
-        // Check parallel octaves
-        if self.no_parallel_octaves && has_parallel_interval(from_pcs, to_pcs, 0) {
+        if self.no_parallel_octaves && has_parallel_interval(voices, leading.movements, 0) {
             return Err(PlrError::CounterpointViolation(
                 "parallel octaves detected".into(),
             ));
         }
 
-        // Check voice-leading distance
         if let Some(max) = self.max_voice_distance {
-            let dist = voice_leading_distance(from, to);
-            if dist > max {
+            if leading.distance > max {
                 return Err(PlrError::CounterpointViolation(format!(
                     "voice-leading distance {} exceeds max {}",
-                    dist, max
+                    leading.distance, max
                 )));
             }
         }
@@ -85,49 +81,51 @@ impl CounterpointRules {
         candidates.into_iter().next().map(|(op, t, _)| (op, t))
     }
 
-    /// Walk from `start` toward `target` using only legal PLR steps.
-    /// Returns the sequence of (operation, triad) pairs.
+    /// The shortest sequence of allowed PLR steps from `start` to `target`, or
+    /// `None` if there is none within `max_steps`.
     pub fn legal_path(
         &self,
         start: Triad,
         target: Triad,
         max_steps: usize,
-    ) -> Vec<(crate::transform::PLR, Triad)> {
-        let mut path = Vec::new();
-        let mut current = start;
-        for _ in 0..max_steps {
+    ) -> Option<Vec<(crate::transform::PLR, Triad)>> {
+        use crate::transform::{apply, PLR};
+
+        let mut seen = std::collections::HashSet::from([start]);
+        let mut queue = std::collections::VecDeque::from([(start, Vec::new())]);
+        while let Some((current, path)) = queue.pop_front() {
             if current == target {
-                break;
+                return Some(path);
             }
-            match self.legal_plr_step(current, target) {
-                Some((op, next)) => {
-                    path.push((op, next));
-                    current = next;
+            if path.len() >= max_steps {
+                continue;
+            }
+            for op in [PLR::P, PLR::L, PLR::R] {
+                let next = apply(op, current);
+                if self.check(current, next).is_ok() && seen.insert(next) {
+                    let mut longer = path.clone();
+                    longer.push((op, next));
+                    queue.push_back((next, longer));
                 }
-                None => break, // No legal step available
             }
         }
-        path
+        None
     }
 }
 
-/// Check for parallel motion at a given interval (0=octave, 7=fifth)
-/// between two pairs of pitch classes.
-fn has_parallel_interval(from_pcs: [PitchClass; 3], to_pcs: [PitchClass; 3], interval: u8) -> bool {
-    // Check all pairs of voices
-    for i in 0..3 {
-        for j in (i + 1)..3 {
-            let from_interval = (from_pcs[i] as i16 - from_pcs[j] as i16).unsigned_abs() as u8 % 12;
-            let to_interval = (to_pcs[i] as i16 - to_pcs[j] as i16).unsigned_abs() as u8 % 12;
-            if from_interval == interval && to_interval == interval {
-                // Both voices moved (didn't stay the same) → parallel
-                if from_pcs[i] != to_pcs[i] && from_pcs[j] != to_pcs[j] {
-                    return true;
-                }
-            }
-        }
-    }
-    false
+/// Two voices move by the same amount while holding `interval` between them.
+/// Pitch classes carry no register, so an interval and its inversion (a fifth and
+/// a fourth) are not told apart.
+fn has_parallel_interval(voices: [PitchClass; 4], movements: [i8; 4], interval: u8) -> bool {
+    let step = |m: i8| m.rem_euclid(12);
+    (0..4).any(|i| {
+        (0..4).any(|j| {
+            i != j
+                && step(movements[i]) != 0
+                && step(movements[i]) == step(movements[j])
+                && (voices[j] + 12 - voices[i]) % 12 == interval
+        })
+    })
 }
 
 #[cfg(test)]
@@ -166,8 +164,6 @@ mod tests {
         let am = Triad::new_unchecked(9, Quality::Minor);
         let path = rules.legal_path(c, am, 10);
         // Should reach Am in a few steps
-        if let Some(&(_, last)) = path.last() {
-            assert_eq!(last, am);
-        }
+        assert_eq!(path.unwrap().last().map(|s| s.1), Some(am));
     }
 }
