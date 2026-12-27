@@ -241,6 +241,15 @@ The entire PLR lattice fits in constant space. There are only 24 triads and 72 e
 - `lotka-beats` — species compete within PLR-legal harmonic spaces
 - `tropical-synth` — timbre morphing along PLR lattice edges
 
+## Limitations
+
+This is a 0.x research-grade crate: the API may change between minor versions, and it has not been independently audited. Where results are numerical, they are computed in floating point with tolerances, so validate against your own references before relying on them in production.
+
+## Links
+
+- API docs: https://docs.rs/groovemesh-plr
+- crates.io: https://crates.io/crates/groovemesh-plr
+
 ## License
 
 MIT

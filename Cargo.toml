@@ -1,6 +1,6 @@
 [package]
 name = "groovemesh-plr"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "PLR group algebra for collaborative counterpoint — every P, L or R move keeps two common tones"
 license = "MIT"
